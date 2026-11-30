@@ -233,6 +233,26 @@ let
         !(builtins.isAttrs left && builtins.isAttrs right) || isDerivation left || isDerivation right
       )
     ) { } list;
+
+  # Merge flake outputs by their top-level attribute only. Unlike `combine`,
+  # this never forces the values of the merged attributes. Those values are
+  # derivations for each system, and forcing one of them during evaluation
+  # would realise its source context. That fails for foreign systems, which
+  # cannot be built on the machine running Nix.
+  combineTopLevel =
+    list:
+    let
+      keys = lib.unique (
+        builtins.foldl' (acc: value: acc ++ builtins.attrNames value) [ ] list
+      );
+    in
+    builtins.foldl' (
+      acc: key:
+      acc
+      // {
+        ${key} = builtins.foldl' (left: right: left // (right.${key} or { })) { } list;
+      }
+    ) { } keys;
 in
 {
   inherit
@@ -246,5 +266,6 @@ in
     resolveOverrides
     normalizeAppArgs
     combine
+    combineTopLevel
     ;
 }

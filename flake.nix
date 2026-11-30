@@ -99,10 +99,11 @@
         );
 
       # Build the outputs of an application for every system and merge them
-      # recursively, so the packages of every system survive.
+      # lazily, so the packages of every system survive without realising the
+      # source derivations of systems that are not being built.
       eachSystem =
         pkgsImport: f:
-        merge.combine (
+        merge.combineTopLevel (
           builtins.map (
             system:
             f {
@@ -125,7 +126,7 @@
           pkgsImport = app.pkgsImport or { };
           customOutputs = app.outputs or { };
         in
-        merge.combine [
+        merge.combineTopLevel [
           (eachSystem pkgsImport (
             {
               system,
@@ -191,8 +192,11 @@
                 }
                 // (if default then { default = output.devShell; } else { });
             }
-            // lib.optionalAttrs (default && output ? formatter) {
-              formatter.${system} = output.formatter;
+            # Do not test `output ? formatter` here: forcing `output` while
+            # building the flake outputs would realise the source derivation
+            # of every system, including foreign ones.
+            // lib.optionalAttrs default {
+              formatter.${system} = output.formatter or null;
             }
           ))
           (
@@ -242,6 +246,7 @@
           resolveOverrides
           normalizeAppArgs
           combine
+          combineTopLevel
           ;
         inherit
           builders

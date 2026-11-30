@@ -46,6 +46,7 @@ in
     resolveOverrides
     normalizeAppArgs
     combine
+    combineTopLevel
     ;
   inherit defaultDevShellBuildInputs mkUpdate;
 }
