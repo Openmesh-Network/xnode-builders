@@ -21,6 +21,7 @@ in
       src = if app ? src then app.src else (appArgs.src or null);
       implementation = app.implementation or "buildGoModule";
       override = appArgs.override or { };
+      skipTests = app.skipTests or false;
 
       # `buildGoModule` names the binary after the main package, which is the
       # last component of the module path. Do not assume that it matches the
@@ -60,7 +61,7 @@ in
             buildGoModule = {
               pname = name;
               inherit version src vendorHash;
-              doCheck = scope == "check";
+              doCheck = scope == "check" && !skipTests;
               meta = {
                 inherit mainProgram;
               };

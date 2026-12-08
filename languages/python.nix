@@ -30,6 +30,7 @@ in
         );
       implementation = app.implementation or (if type == "uv" then "uv2nix" else "pyproject.nix");
       override = appArgs.override or { };
+      skipTests = app.skipTests or false;
       python = appArgs.python or pkgs.python3;
       sourcePreference = appArgs.sourcePreference or "wheel";
 
@@ -135,10 +136,10 @@ in
                     inherit version;
                     pname = name;
                     pythonRelaxDeps = true;
-                    doCheck = scope == "check";
+                    doCheck = scope == "check" && !skipTests;
                   }
                   // (
-                    if scope == "check" then
+                    if scope == "check" && !skipTests then
                       {
                         nativeCheckInputs = [ python.pkgs.pytestCheckHook ];
                       }
@@ -238,22 +239,24 @@ in
               (mkPythonSet resolvedCheck).mkVirtualEnv "${name}-${version}-check-venv" workspace.deps.all
             ).overrideAttrs (old: resolvedCheck.stepArgs.venv);
           check =
-            pkgs.runCommand "${name}-check" {
-              nativeBuildInputs = [
-                checkVenv
-                python.pkgs.pytest
-              ];
-              PYTHONPATH = "${checkVenv}/${python.sitePackages}";
-            } ''
-              cp -r ${src} source
-              chmod -R u+w source
-              cd source
-              if [ -d tests ]; then
-                # Exit code 5 means that no tests were collected.
-                pytest || test $? -eq 5
-              fi
-              touch $out
-            '';
+            if skipTests then
+              null
+            else
+              pkgs.runCommand "${name}-check" {
+                nativeBuildInputs = [
+                  checkVenv
+                  python.pkgs.pytest
+                ];
+                PYTHONPATH = "${checkVenv}/${python.sitePackages}";
+              } ''
+                cp -r ${src} source
+                chmod -R u+w source
+                cd source
+                if [ -d tests ]; then
+                  pytest
+                fi
+                touch $out
+              '';
         in
         {
           inherit check;

@@ -81,6 +81,7 @@ in
             ""
         );
       override = appArgs.override or { };
+      skipTests = app.skipTests or false;
       cacheDirectory = framework == "nextjs" || framework == "nextjs-standalone";
       # The base directory of the runtime cache. When it is not set, the
       # script uses `$CACHE_DIRECTORY`, which systemd sets for the
@@ -242,7 +243,7 @@ in
         meta = {
           mainProgram = name;
         };
-        doCheck = scope == "check" && packageJson.scripts ? test;
+        doCheck = scope == "check" && !skipTests && packageJson.scripts ? test;
         installPhase = installPhaseScript;
       };
 

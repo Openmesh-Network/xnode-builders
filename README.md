@@ -48,6 +48,7 @@ The application is described by an attribute set. The most important attributes 
 | `name`         | The name of the application, read from the manifest of the language if it is not given.   |
 | `version`      | The version of the application, read from the manifest of the language if it is not given.|
 | `implementation` | The builder that is used to build the application, see below.                           |
+| `skipTests`    | When `true`, test checks are skipped (useful for projects with no tests, or tests that don't work in the Nix sandbox). |
 | `outputs`      | Additional checks and packages, see [Custom outputs](#custom-outputs).                   |
 | `getArgs`      | Language specific arguments, including `override`, see [Language specific arguments](#language-specific-arguments). |
 
@@ -90,8 +91,9 @@ the Python `pyproject.nix` builder runs `pytest` of the package (the `check`
 scope adds the `pytestCheckHook` and enables the install check), the `uv2nix`
 builder runs `pytest` from the source in an environment with the dependency
 groups of the project, and the JavaScript builder runs the `test` script of the
-`package.json` if the package has one. Additional checks can be added with
-[custom outputs](#custom-outputs).
+`package.json` if the package has one. Set `skipTests = true` on the application
+to skip test checks (for projects with no tests, or tests that do not work in the
+Nix sandbox). Additional checks can be added with [custom outputs](#custom-outputs).
 
 #### Implementations
 

@@ -22,6 +22,7 @@ in
       implementation = app.implementation or "crane";
       src = if app ? src then app.src else (appArgs.src or null);
       override = appArgs.override or { };
+      skipTests = app.skipTests or false;
       craneLib = inputs.crane.mkLib pkgs;
 
       resolve =
@@ -51,7 +52,7 @@ in
         let
           resolved = resolve scope {
             build = {
-              runTests = scope == "check";
+              runTests = scope == "check" && !skipTests;
             };
           };
           args = resolved.stepArgs.build;
@@ -91,6 +92,7 @@ in
             buildPackage = {
               inherit name src;
               mode = if scope == "check" then "test" else "build";
+              doCheck = scope == "check" && !skipTests;
             };
           };
         in
@@ -138,7 +140,7 @@ in
               strictDeps = true;
               # The package must not run the tests. They are run by the
               # `cargoNextest` check in the `check` scope.
-              doCheck = scope == "check";
+              doCheck = scope == "check" && !skipTests;
             };
             buildDepsOnly = { };
             # The lint and format checks do not run tests. Set `doCheck`
@@ -184,7 +186,7 @@ in
             buildPackage =
               {
                 inherit name version src;
-                doCheck = scope == "check";
+                doCheck = scope == "check" && !skipTests;
               }
               // lib.optionalAttrs (src != null && builtins.pathExists (src + "/Cargo.lock")) {
                 cargoLock.lockFile = src + "/Cargo.lock";
@@ -255,7 +257,6 @@ in
         {
           # Run the tests with nextest instead of rebuilding the package with
           # `doCheck`, and expose clippy and formatting as separate checks.
-          check = checkBuild.nextest;
           package = craneLib.buildPackage packageBuild.args;
           checks = {
             clippy = checkBuild.clippy;
@@ -266,6 +267,7 @@ in
             cargoArtifacts = packageBuild.cargoArtifacts;
           };
         }
+        // (if skipTests then { check = null; } else { check = checkBuild.nextest; })
       else if implementation == "buildRustPackage" then
         {
           check = buildRustPackageBuild "check";
