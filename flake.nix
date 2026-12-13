@@ -470,6 +470,20 @@
             src = ./tests/rust;
           };
 
+          # The default Rust implementation with a user-provided main program.
+          craneOverride = builders.rust {
+            src = ./tests/rust;
+            getArgs = _: {
+              override.package.common.meta.mainProgram = "custom-app";
+            };
+          };
+
+          # The naersk implementation. Naersk does not set a main program.
+          naersk = builders.rust {
+            src = ./tests/rust;
+            implementation = "naersk";
+          };
+
           formatter = multiSystem.formatter.${system};
 
           unit = import ./tests/unit/default.nix {
@@ -577,6 +591,13 @@
               (unwrapped javascript.checks.${system}.test-app).drvAttrs ? checkPhase
               && !((unwrapped javascript.packages.${system}.test-app).drvAttrs ? checkPhase);
 
+            # The global default fills in the main program when the builder
+            # does not set one, but keeps the value of the builder.
+            "python-main-program" =
+              (unwrapped python.packages.${system}.test-app).meta.mainProgram == "test-app";
+            "javascript-main-program" =
+              (unwrapped javascript.packages.${system}.test-app).meta.mainProgram == "test-app";
+
             # All systems are present, not only the last one. `attrNames` is
             # sorted, so compare against the sorted system list.
             "multi-system" = builtins.attrNames multiSystem.packages == lib.sort builtins.lessThan systems;
@@ -607,6 +628,20 @@
             "go-check-argument" =
               (unwrapped go.checks.${system}.go-app).drvAttrs.doCheck == true
               && (unwrapped go.packages.${system}.go-app).drvAttrs.doCheck == false;
+
+            # The Go builder sets the main program from the module path. It
+            # must not be replaced by the application name.
+            "go-main-program" =
+              (unwrapped go.packages.${system}.go-app).meta.mainProgram == "test-app";
+
+            # The Rust builders that do not set `meta.mainProgram` themselves
+            # get the shared default, unless the user provides one.
+            "rust-main-program" =
+              (unwrapped package).meta.mainProgram == "test-app"
+              && (unwrapped crane.packages.${system}.test-app).meta.mainProgram == "test-app"
+              && (unwrapped naersk.packages.${system}.test-app).meta.mainProgram == "test-app";
+            "rust-main-program-override" =
+              (unwrapped craneOverride.packages.${system}.test-app).meta.mainProgram == "custom-app";
           }
           // (
             if crate2nix == null then
@@ -630,6 +665,10 @@
                 # tests.
                 "crate2nix-test-argument" =
                   inputNames (unwrapped crate2nix.checks.${system}.test-app).passthru.test == [ "coreutils" ];
+
+                # crate2nix already sets the main program from the crate name.
+                "crate2nix-main-program" =
+                  (unwrapped crate2nix.packages.${system}.test-app).meta.mainProgram == "test-app";
               }
           )
         )

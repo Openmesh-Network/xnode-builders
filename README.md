@@ -366,6 +366,10 @@ For Go, `mainProgram` is the name of the binary that the module runs. It
 defaults to the last component of the `module` path in `go.mod`, because that is
 the name `buildGoModule` gives the binary.
 
+All packages default `meta.mainProgram` to the name of the application unless
+their builder sets a more specific value. Applications with multiple binaries
+can choose one by overriding `meta.mainProgram` through `getArgs.override`.
+
 `cacheDir` sets the base directory of the runtime cache. It defaults to the
 cache directory of the module, which is `/var/cache/<name>` for system services
 and `$XDG_CACHE_HOME/<name>` (usually `~/.cache/<name>`) for user services. The

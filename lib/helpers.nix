@@ -2,6 +2,21 @@
 let
   defaultDevShellBuildInputs = { pkgs }: [ pkgs.git ];
 
+  # Set `meta.mainProgram` unless the package already defines one. Applied to
+  # every package, because some builders (like crane and naersk) do not set it
+  # themselves, while a builder or user override may already have chosen it.
+  withMainProgram =
+    mainProgram: package:
+    let
+      meta = package.meta or { };
+    in
+    if meta ? mainProgram then
+      package
+    else
+      package.overrideAttrs (old: {
+        meta = (old.meta or { }) // { inherit mainProgram; };
+      });
+
   # A script that updates the dependency lock file of an application and
   # the inputs of its flake. The script runs in the current directory, or
   # in the directory that is passed as its first argument.
@@ -48,5 +63,5 @@ in
     combine
     combineTopLevel
     ;
-  inherit defaultDevShellBuildInputs mkUpdate;
+  inherit defaultDevShellBuildInputs mkUpdate withMainProgram;
 }

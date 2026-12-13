@@ -264,6 +264,21 @@ let
         foo = "bar";
       };
     };
+
+    # `withMainProgram` fills in a missing main program.
+    testWithMainProgram = {
+      expr = (helpers.withMainProgram "app" (pkgs.runCommand "with-main-program" { } "")).meta.mainProgram;
+      expected = "app";
+    };
+
+    # `withMainProgram` does not replace a main program that is already set.
+    testWithMainProgramPreservesExisting = {
+      expr =
+        (helpers.withMainProgram "app" (
+          pkgs.runCommand "with-main-program" { meta.mainProgram = "other"; } ""
+        )).meta.mainProgram;
+      expected = "other";
+    };
   };
 
   fakeAppBuilder =
